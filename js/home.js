@@ -114,7 +114,7 @@ function renderEvents(snapshot) {
     return;
   }
 
-  eventsList.replaceChildren(...records.map(createEventCard));
+  eventsList.append(...records.map(createEventCard));
   eventsStatus.textContent = `${records.length} eventos carregados.`;
 }
 
@@ -186,7 +186,27 @@ async function loadRemoteContent() {
     }
 
     if (linksResult.status === "fulfilled" && linksResult.value.exists()) {
-      const ebdLink = normalizeHttpsUrl(linksResult.value.data().ebdLink);
+      const settings = linksResult.value.data();
+      for (const image of eventsList.querySelectorAll("img[data-banner]")) {
+        const url = normalizeHttpsUrl(settings[image.dataset.banner]);
+        if (!url) continue;
+
+        const original = image.src;
+        image.addEventListener("error", () => { image.src = original; }, { once: true });
+        image.src = url;
+      }
+
+      const heroBannerUrl = normalizeHttpsUrl(settings.heroBannerUrl);
+      if (heroBannerUrl) {
+        const hero = document.getElementById("homeHero");
+        const heroImage = new Image();
+        heroImage.addEventListener("load", () => {
+          hero.style.backgroundImage = `url(${JSON.stringify(heroBannerUrl)})`;
+        }, { once: true });
+        heroImage.src = heroBannerUrl;
+      }
+
+      const ebdLink = normalizeHttpsUrl(settings.ebdLink);
       const ebdCard = document.querySelector('[data-dynamic-link="ebd"]');
 
       if (ebdLink && ebdCard) {

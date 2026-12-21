@@ -106,6 +106,37 @@
         <p id="cardLinksStatus" class="admin-status" hidden></p>
       </section>
 
+      <section id="bannersPanel" class="admin-card" hidden>
+        <h2 class="section-title">Banners da página inicial</h2>
+        <p id="bannersHelp" class="admin-subtitle">
+          Cole um link público HTTPS da imagem. Deixe o campo vazio para usar o banner padrão.
+        </p>
+        <form id="bannersForm" class="admin-grid admin-subform" aria-describedby="bannersHelp">
+          <div class="admin-field full">
+            <label class="admin-label" for="heroBannerUrl">Imagem de abertura</label>
+            <input class="admin-input" id="heroBannerUrl" type="url" placeholder="https://..." />
+          </div>
+          <div class="admin-field full">
+            <label class="admin-label" for="familiaBannerUrl">Culto da Família (domingo)</label>
+            <input class="admin-input" id="familiaBannerUrl" type="url" placeholder="https://..." />
+          </div>
+          <div class="admin-field full">
+            <label class="admin-label" for="provisaoBannerUrl">Culto de Provisão (terça-feira)</label>
+            <input class="admin-input" id="provisaoBannerUrl" type="url" placeholder="https://..." />
+          </div>
+          <div class="admin-field full">
+            <label class="admin-label" for="oracaoBannerUrl">Círculo de Oração (cartão de sexta-feira)</label>
+            <input class="admin-input" id="oracaoBannerUrl" type="url" placeholder="https://..." />
+          </div>
+          <div class="admin-actions full">
+            <button id="saveBannersBtn" class="admin-btn primary" type="submit" disabled>
+              Salvar banners
+            </button>
+          </div>
+        </form>
+        <p id="bannersStatus" class="admin-status" role="status" hidden></p>
+      </section>
+
       <section id="eventsPanel" class="admin-card" hidden>
         <h2 class="section-title">Gerenciar Agenda</h2>
 

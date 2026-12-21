@@ -5,6 +5,7 @@ import { auth, db, firebaseReady } from "./firebase-config.js";
 const loginCard = document.getElementById("loginCard");
 const adminSessionPanel = document.getElementById("adminSessionPanel");
 const cardLinksPanel = document.getElementById("cardLinksPanel");
+const bannersPanel = document.getElementById("bannersPanel");
 const birthdaysPanel = document.getElementById("birthdaysPanel");
 const eventsPanel = document.getElementById("eventsPanel");
 const firebaseSetupNote = document.getElementById("firebaseSetupNote");
@@ -17,6 +18,11 @@ const adminUser = document.getElementById("adminUser");
 const cardLinksForm = document.getElementById("cardLinksForm");
 const ebdLinkInput = document.getElementById("ebdLink");
 const cardLinksStatus = document.getElementById("cardLinksStatus");
+
+const bannersForm = document.getElementById("bannersForm");
+const bannersStatus = document.getElementById("bannersStatus");
+const saveBannersBtn = document.getElementById("saveBannersBtn");
+const bannerInputs = bannersForm.querySelectorAll('input[type="url"]');
 
 const birthdayForm = document.getElementById("birthdayForm");
 const clearBirthdayFormBtn = document.getElementById("clearBirthdayFormBtn");
@@ -303,16 +309,18 @@ async function loadCardLinks() {
   try {
     const snapshot = await getDoc(doc(db, "configuracoes", "cards"));
 
-    if (!snapshot.exists()) {
-      ebdLinkInput.value = "";
-      return;
+    const data = snapshot.data() || {};
+    ebdLinkInput.value = normalizeUrl(data.ebdLink);
+    for (const input of bannerInputs) {
+      const url = normalizeImageUrl(data[input.id]);
+      input.defaultValue = url.startsWith("https://") ? url : "";
+      input.value = input.defaultValue;
     }
-
-    const data = snapshot.data();
-    ebdLinkInput.value = normalizeUrl(data.ebdLink) || "";
+    saveBannersBtn.disabled = false;
   } catch (error) {
     console.error(error);
     showStatus(cardLinksStatus, "Nao foi possivel carregar o link da Escola Biblica.", "error");
+    showStatus(bannersStatus, "Não foi possível carregar os banners. Recarregue a página para tentar novamente.", "error");
   }
 }
 
@@ -359,6 +367,42 @@ async function handleSaveCardLinks(event) {
   } catch (error) {
     console.error(error);
     showStatus(cardLinksStatus, "Nao foi possivel salvar o link. Verifique as regras do Firebase.", "error");
+  }
+}
+
+async function handleSaveBanners(event) {
+  event.preventDefault();
+  if (saveBannersBtn.disabled) return;
+
+  const updates = {};
+  for (const input of bannerInputs) {
+    const value = input.value.trim();
+    const url = normalizeImageUrl(value);
+    if (value && !url.startsWith("https://")) {
+      showStatus(bannersStatus, "Informe links públicos de imagem que comecem com https://.", "error");
+      input.focus();
+      return;
+    }
+    if (url !== input.defaultValue) updates[input.id] = url;
+  }
+
+  if (!Object.keys(updates).length) {
+    showStatus(bannersStatus, "Nenhuma alteração para salvar.");
+    return;
+  }
+
+  saveBannersBtn.disabled = true;
+  try {
+    await setDoc(doc(db, "configuracoes", "cards"), updates, { merge: true });
+    for (const input of bannerInputs) {
+      if (Object.hasOwn(updates, input.id)) input.defaultValue = updates[input.id];
+    }
+    showStatus(bannersStatus, "Banners salvos. Recarregue a página inicial para ver a atualização.", "success");
+  } catch (error) {
+    console.error(error);
+    showStatus(bannersStatus, "Não foi possível salvar os banners. Tente novamente.", "error");
+  } finally {
+    saveBannersBtn.disabled = !auth.currentUser;
   }
 }
 
@@ -546,6 +590,7 @@ async function handleLogout() {
 function setAdminPanelsHidden(hidden) {
   adminSessionPanel.hidden = hidden;
   cardLinksPanel.hidden = hidden;
+  bannersPanel.hidden = hidden;
   birthdaysPanel.hidden = hidden;
   eventsPanel.hidden = hidden;
 }
@@ -567,6 +612,10 @@ function updateScreenByAuth(user) {
   clearBirthdayForm();
   clearEventForm();
   cardLinksForm.reset();
+  saveBannersBtn.disabled = true;
+  for (const input of bannerInputs) input.defaultValue = "";
+  bannersForm.reset();
+  hideStatus(bannersStatus);
   hideStatus(cardLinksStatus);
   hideStatus(birthdayStatus);
   hideStatus(eventStatus);
@@ -584,6 +633,7 @@ function init() {
 
   loginForm.addEventListener("submit", handleLogin);
   cardLinksForm.addEventListener("submit", handleSaveCardLinks);
+  bannersForm.addEventListener("submit", handleSaveBanners);
   birthdayForm.addEventListener("submit", handleSaveBirthday);
   clearBirthdayFormBtn.addEventListener("click", clearBirthdayForm);
   birthdayRows.addEventListener("click", handleBirthdayTableAction);
