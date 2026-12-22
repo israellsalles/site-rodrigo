@@ -312,7 +312,8 @@ async function loadCardLinks() {
     const data = snapshot.data() || {};
     ebdLinkInput.value = normalizeUrl(data.ebdLink);
     for (const input of bannerInputs) {
-      const url = normalizeImageUrl(data[input.id]);
+      const savedUrl = input.id === "sextaBannerUrl" ? data.sextaBannerUrl || data.oracaoBannerUrl : data[input.id];
+      const url = normalizeImageUrl(savedUrl);
       input.defaultValue = url.startsWith("https://") ? url : "";
       input.value = input.defaultValue;
     }

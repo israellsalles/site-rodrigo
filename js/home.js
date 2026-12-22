@@ -188,7 +188,8 @@ async function loadRemoteContent() {
     if (linksResult.status === "fulfilled" && linksResult.value.exists()) {
       const settings = linksResult.value.data();
       for (const image of eventsList.querySelectorAll("img[data-banner]")) {
-        const url = normalizeHttpsUrl(settings[image.dataset.banner]);
+        const savedUrl = image.dataset.banner === "sextaBannerUrl" ? settings.sextaBannerUrl || settings.oracaoBannerUrl : settings[image.dataset.banner];
+        const url = normalizeHttpsUrl(savedUrl);
         if (!url) continue;
 
         const original = image.src;
